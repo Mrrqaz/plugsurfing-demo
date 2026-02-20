@@ -1,0 +1,2582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Lifecycle Automation Engine - Demo</title>
+    <style>
+        :root {
+            --primary-yellow: #FFD700;
+            --primary-navy: #0A1628;
+            --background: #FFFFFF;
+            --light-gray: #F5F7FA;
+            --success: #10B981;
+            --text-secondary: #64748B;
+            --border: #E2E8F0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--background);
+            color: var(--primary-navy);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            transition: margin-right 0.3s ease;
+        }
+
+        body.notes-open .main-content {
+            margin-right: 380px;
+        }
+
+        /* Presenter Notes Panel */
+        .notes-panel {
+            position: fixed;
+            right: -380px;
+            top: 0;
+            bottom: 0;
+            width: 380px;
+            background: var(--primary-navy);
+            color: white;
+            padding: 24px;
+            overflow-y: auto;
+            transition: right 0.3s ease;
+            z-index: 200;
+        }
+
+        body.notes-open .notes-panel {
+            right: 0;
+        }
+
+        .notes-toggle {
+            position: fixed;
+            right: 20px;
+            top: 20px;
+            background: var(--primary-navy);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 201;
+            font-size: 0.875rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: right 0.3s ease;
+        }
+
+        body.notes-open .notes-toggle {
+            right: 400px;
+        }
+
+        .notes-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary-yellow);
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .notes-section {
+            margin-bottom: 24px;
+        }
+
+        .notes-section h4 {
+            font-size: 0.875rem;
+            margin-bottom: 8px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .notes-section p, .notes-section li {
+            font-size: 0.9375rem;
+            line-height: 1.6;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .notes-section ul {
+            list-style: none;
+            margin-top: 8px;
+        }
+
+        .notes-section li {
+            padding: 6px 0;
+            padding-left: 16px;
+            position: relative;
+        }
+
+        .notes-section li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--primary-yellow);
+        }
+
+        .notes-highlight {
+            background: rgba(255, 215, 0, 0.2);
+            padding: 12px 16px;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary-yellow);
+            margin: 12px 0;
+        }
+
+        .notes-tech {
+            background: rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.8125rem;
+            margin-top: 8px;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--light-gray);
+            z-index: 100;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-yellow);
+            transition: width 0.3s ease;
+        }
+
+        /* Screen Container */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 60px 40px 120px;
+            animation: fadeIn 0.3s ease;
+            overflow-y: auto;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Typography */
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-align: center;
+            color: var(--primary-navy);
+        }
+
+        h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-bottom: 32px;
+            max-width: 600px;
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--primary-yellow);
+            color: var(--primary-navy);
+            border: none;
+            padding: 16px 48px;
+            font-size: 1.125rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--light-gray);
+            color: var(--primary-navy);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.875rem;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid var(--border);
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        body.notes-open .nav {
+            right: 380px;
+        }
+
+        .step-indicator {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Form Styles (Notion-like) */
+        .form-container {
+            background: var(--light-gray);
+            border-radius: 16px;
+            padding: 32px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: white;
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .checkbox-item.selected {
+            background: var(--primary-yellow);
+            border-color: var(--primary-yellow);
+        }
+
+        /* Loading Animation */
+        .loading-container {
+            text-align: center;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--light-gray);
+            border-top-color: var(--primary-yellow);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 24px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Variables Grid */
+        .variables-section {
+            width: 100%;
+            max-width: 900px;
+            margin-bottom: 32px;
+        }
+
+        .variables-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .variable-box {
+            background: var(--light-gray);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .variable-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .variable-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .variable-option {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .variable-option.highlight {
+            background: var(--primary-yellow);
+        }
+
+        .segment-formula {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 20px;
+            background: var(--primary-navy);
+            color: white;
+            border-radius: 12px;
+            font-size: 1.125rem;
+            flex-wrap: wrap;
+        }
+
+        .segment-formula span {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 6px;
+        }
+
+        .segment-formula .multiply {
+            color: var(--primary-yellow);
+            font-weight: bold;
+            background: none;
+            padding: 0;
+        }
+
+        .segment-formula .equals {
+            color: var(--primary-yellow);
+            font-weight: bold;
+            background: none;
+            padding: 0;
+        }
+
+        .segment-formula .result {
+            background: var(--primary-yellow);
+            color: var(--primary-navy);
+            font-weight: 700;
+        }
+
+        /* Variant Cards - Expanded */
+        .variants-container {
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        .variants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 16px;
+            width: 100%;
+        }
+
+        .variant-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .variant-card:hover {
+            border-color: var(--primary-yellow);
+            transform: translateY(-2px);
+        }
+
+        .variant-card.expanded {
+            grid-column: 1 / -1;
+            border-color: var(--primary-yellow);
+            border-width: 2px;
+        }
+
+        .variant-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .variant-tag {
+            display: inline-block;
+            background: var(--light-gray);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .variant-tag-breakdown {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .variant-tag-breakdown span {
+            font-size: 0.6875rem;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: var(--light-gray);
+        }
+
+        .variant-tag-breakdown .locale { background: #E0F2FE; color: #0369A1; }
+        .variant-tag-breakdown .usage { background: #F0FDF4; color: #15803D; }
+        .variant-tag-breakdown .recency { background: #FEF3C7; color: #B45309; }
+        .variant-tag-breakdown .spend { background: #FCE7F3; color: #BE185D; }
+
+        .variant-subject {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .variant-preview {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .variant-full-content {
+            display: none;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .variant-card.expanded .variant-full-content {
+            display: block;
+        }
+
+        .variant-card.expanded .variant-preview {
+            display: none;
+        }
+
+        .email-content {
+            background: var(--light-gray);
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 0.9375rem;
+            line-height: 1.7;
+        }
+
+        .email-content p {
+            margin-bottom: 12px;
+        }
+
+        .click-hint {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        /* Show more button */
+        .show-more-variants {
+            width: 100%;
+            padding: 16px;
+            background: var(--light-gray);
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .show-more-variants:hover {
+            border-color: var(--primary-yellow);
+            color: var(--primary-navy);
+        }
+
+        .hidden-variants {
+            display: none;
+        }
+
+        .hidden-variants.show {
+            display: contents;
+        }
+
+        /* Stats row */
+        .stats-row {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            margin: 24px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-navy);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* Approval Table */
+        .approval-container {
+            width: 100%;
+            max-width: 1000px;
+            overflow-x: auto;
+        }
+
+        .approval-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .approval-table th,
+        .approval-table td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .approval-table th {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .approval-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Success State */
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .success-icon svg {
+            width: 40px;
+            height: 40px;
+            fill: white;
+        }
+
+        /* User Cards */
+        .users-grid {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+
+        .user-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            width: 220px;
+            text-align: center;
+            transition: transform 0.2s, border-color 0.2s;
+            cursor: pointer;
+        }
+
+        .user-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary-yellow);
+        }
+
+        .user-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--light-gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 1.5rem;
+        }
+
+        .user-name {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .user-details {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .user-segment-tag {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 4px 12px;
+            background: var(--primary-navy);
+            color: white;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Email Preview */
+        .email-preview-container {
+            display: flex;
+            gap: 32px;
+            max-width: 1100px;
+            width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .email-preview {
+            flex: 1;
+            min-width: 400px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .email-header {
+            background: var(--light-gray);
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .email-from {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .email-subject {
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .email-body {
+            padding: 24px;
+            font-size: 0.9375rem;
+            line-height: 1.8;
+        }
+
+        .why-panel {
+            flex: 0 0 320px;
+            background: var(--light-gray);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .why-title {
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .why-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .why-bullet {
+            width: 24px;
+            height: 24px;
+            background: var(--primary-yellow);
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .why-text {
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        /* Preferences Demo */
+        .preferences-demo {
+            display: flex;
+            gap: 48px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .preference-card {
+            text-align: center;
+            padding: 32px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            min-width: 200px;
+        }
+
+        .preference-time {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-navy);
+            margin: 16px 0 8px;
+        }
+
+        .preference-label {
+            color: var(--text-secondary);
+        }
+
+        /* Analytics */
+        .analytics-container {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .analytics-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px 32px;
+            text-align: center;
+            min-width: 180px;
+        }
+
+        .analytics-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .analytics-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .analytics-value.winner {
+            color: var(--success);
+        }
+
+        .analytics-value.loser {
+            color: var(--text-secondary);
+        }
+
+        .vs-badge {
+            background: var(--primary-navy);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            align-self: center;
+        }
+
+        /* Learning Card */
+        .learning-card {
+            background: linear-gradient(135deg, var(--primary-yellow) 0%, #FFA500 100%);
+            color: var(--primary-navy);
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .learning-icon {
+            font-size: 2rem;
+            margin-bottom: 16px;
+        }
+
+        .learning-text {
+            font-size: 1.125rem;
+            font-weight: 500;
+            line-height: 1.6;
+        }
+
+        /* Summary List */
+        .summary-list {
+            list-style: none;
+            max-width: 500px;
+        }
+
+        .summary-list li {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 0;
+            font-size: 1.125rem;
+        }
+
+        .check-icon {
+            width: 28px;
+            height: 28px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .check-icon svg {
+            width: 16px;
+            height: 16px;
+            fill: white;
+        }
+
+        /* Section badge */
+        .section-badge {
+            display: inline-block;
+            background: var(--primary-navy);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 24px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            body.notes-open .main-content {
+                margin-right: 0;
+            }
+            .notes-panel {
+                width: 100%;
+                right: -100%;
+            }
+            body.notes-open .notes-panel {
+                right: 0;
+            }
+            body.notes-open .nav {
+                right: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.75rem; }
+            h2 { font-size: 1.5rem; }
+            .screen { padding: 40px 20px 120px; }
+            .form-container { padding: 24px; }
+            .email-preview-container { flex-direction: column; }
+            .why-panel { flex: 1; min-width: 100%; }
+            .variables-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Notes Toggle Button -->
+    <button class="notes-toggle" onclick="toggleNotes()">
+        <span id="notesToggleText">How It Works</span>
+    </button>
+
+    <!-- Presenter Notes Panel -->
+    <div class="notes-panel" id="notesPanel">
+        <!-- Notes content will be updated per screen -->
+    </div>
+
+    <div class="main-content">
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <!-- SCREEN 1: Welcome -->
+        <div class="screen active" id="screen-1">
+            <span class="section-badge">Getting Started</span>
+            <h1>Customer Lifecycle Automation Engine</h1>
+            <p class="subtitle">Walk through the complete flow — from campaign brief to hyper-personalized emails reaching 27-108 unique user segments.</p>
+
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-value">108</div>
+                    <div class="stat-label">Unique Variants</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">4</div>
+                    <div class="stat-label">Variables</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">&lt;3 min</div>
+                    <div class="stat-label">Generation Time</div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="nextScreen()">Start the Demo</button>
+        </div>
+
+        <!-- SCREEN 2: The Brief -->
+        <div class="screen" id="screen-2">
+            <span class="section-badge">Step 1: Create Brief</span>
+            <h2>You Create a Campaign Brief in Notion</h2>
+            <p class="subtitle">This is what you'll fill out. The system does the rest.</p>
+
+            <div class="form-container">
+                <div class="form-group">
+                    <label class="form-label">Campaign Name</label>
+                    <input type="text" class="form-input" value="March Re-engagement" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Target Segment</label>
+                    <select class="form-input">
+                        <option selected>At-Risk Users</option>
+                        <option>VIP Users</option>
+                        <option>New Users</option>
+                        <option>Loyal Users</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Locales (Languages/Regions)</label>
+                    <div class="checkbox-group">
+                        <span class="checkbox-item selected">DE</span>
+                        <span class="checkbox-item selected">FR</span>
+                        <span class="checkbox-item selected">NL</span>
+                        <span class="checkbox-item selected">EN</span>
+                        <span class="checkbox-item">ES</span>
+                        <span class="checkbox-item">IT</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Tone</label>
+                    <input type="text" class="form-input" value="Friendly, incentive-focused" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Key Message / Incentive</label>
+                    <input type="text" class="form-input" value="€10 credit waiting for you" readonly>
+                </div>
+
+                <button class="btn" style="width: 100%; margin-top: 8px;" onclick="nextScreen()">Submit Brief</button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: Understanding Variables -->
+        <div class="screen" id="screen-3">
+            <span class="section-badge">Step 2: Segmentation</span>
+            <h2>The System Creates Micro-Segments</h2>
+            <p class="subtitle">Each user falls into a unique segment based on multiple variables. This is how we achieve hyper-personalization without processing individual user data.</p>
+
+            <div class="variables-section">
+                <!-- Target Segment Row -->
+                <div style="margin-bottom: 24px;">
+                    <div class="variable-box" style="max-width: 300px; margin: 0 auto; border: 2px solid var(--primary-yellow);">
+                        <div class="variable-title">Target Segment (Fixed for this campaign)</div>
+                        <div class="variable-options">
+                            <div class="variable-option highlight">At-Risk</div>
+                            <div class="variable-option" style="opacity: 0.5;">VIP</div>
+                            <div class="variable-option" style="opacity: 0.5;">Loyal</div>
+                            <div class="variable-option" style="opacity: 0.5;">New User</div>
+                        </div>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 8px;">One segment per campaign for consistent messaging</p>
+                    </div>
+                </div>
+
+                <p style="text-align: center; margin-bottom: 16px; font-weight: 600;">Within At-Risk, we personalize by:</p>
+
+                <div class="variables-grid">
+                    <div class="variable-box">
+                        <div class="variable-title">Locale</div>
+                        <div class="variable-options">
+                            <div class="variable-option highlight">DE (Germany)</div>
+                            <div class="variable-option">FR (France)</div>
+                            <div class="variable-option">NL (Netherlands)</div>
+                            <div class="variable-option">EN (English)</div>
+                        </div>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 8px;">+ 7 more available</p>
+                    </div>
+
+                    <div class="variable-box">
+                        <div class="variable-title">Usage Tier</div>
+                        <div class="variable-options">
+                            <div class="variable-option highlight">Power (50+ charges/yr)</div>
+                            <div class="variable-option">Regular (10-50)</div>
+                            <div class="variable-option">Light (1-10)</div>
+                        </div>
+                    </div>
+
+                    <div class="variable-box">
+                        <div class="variable-title">Recency</div>
+                        <div class="variable-options">
+                            <div class="variable-option">30-45 days</div>
+                            <div class="variable-option highlight">45-60 days</div>
+                            <div class="variable-option">60+ days</div>
+                        </div>
+                    </div>
+
+                    <div class="variable-box">
+                        <div class="variable-title">Spend Level</div>
+                        <div class="variable-options">
+                            <div class="variable-option highlight">High (€150+/mo)</div>
+                            <div class="variable-option">Medium (€50-150)</div>
+                            <div class="variable-option">Low (&lt;€50)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="segment-formula">
+                    <span>4 Locales</span>
+                    <span class="multiply">×</span>
+                    <span>3 Usage</span>
+                    <span class="multiply">×</span>
+                    <span>3 Recency</span>
+                    <span class="multiply">×</span>
+                    <span>3 Spend</span>
+                    <span class="equals">=</span>
+                    <span class="result">108 Unique Segments</span>
+                </div>
+
+                <p style="text-align: center; margin-top: 16px; color: var(--text-secondary);">
+                    Each segment gets its own personalized message. A German Power User with High Spend gets <strong>completely different</strong> copy than a Dutch Light User with Low Spend.
+                </p>
+
+                <p style="text-align: center; margin-top: 12px; font-size: 0.875rem; color: var(--text-secondary);">
+                    <em>Variables can be added or changed based on your data. These are examples.</em>
+                </p>
+            </div>
+
+            <button class="btn" onclick="nextScreen()">See AI Generate Variants</button>
+        </div>
+
+        <!-- SCREEN 4: AI Generating -->
+        <div class="screen" id="screen-4">
+            <span class="section-badge">Step 3: AI Generation</span>
+            <div class="loading-container">
+                <div class="spinner"></div>
+                <p style="font-size: 1.25rem; margin-bottom: 8px;">Generating 108 personalized variants...</p>
+                <p style="color: var(--text-secondary);">AI is creating unique copy for each segment combination</p>
+                <p style="color: var(--text-secondary); margin-top: 16px; font-size: 0.875rem;">DE × Power × 45-60d × High → generating...</p>
+            </div>
+        </div>
+
+        <!-- SCREEN 5: Variants Ready -->
+        <div class="screen" id="screen-5">
+            <span class="section-badge">Step 4: Review Variants</span>
+            <h2>108 Variants Generated in 2 Minutes</h2>
+            <p class="subtitle">Click any card to see the full email copy. Each variant is tailored to its segment.</p>
+
+            <div class="variants-container">
+                <div class="variants-grid" id="variantsGrid">
+                    <!-- English Variants -->
+                    <div class="variant-card" onclick="toggleVariant(this)">
+                        <div class="variant-header">
+                            <div>
+                                <span class="variant-tag">EN_Power_30-45d_High</span>
+                                <div class="variant-tag-breakdown">
+                                    <span class="locale">English</span>
+                                    <span class="usage">Power User</span>
+                                    <span class="recency">30-45 days</span>
+                                    <span class="spend">High Spend</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="variant-subject">Your €10 loyalty credit is waiting</p>
+                        <p class="variant-preview">As one of our most dedicated users, we've reserved an exclusive credit just for you...</p>
+                        <p class="click-hint">Click to see full email</p>
+                        <div class="variant-full-content">
+                            <div class="email-content">
+                                <p>Hi there,</p>
+                                <p>As one of our most dedicated users, we've reserved an exclusive €10 credit just for you.</p>
+                                <p><strong>What's new for power users like you:</strong></p>
+                                <p>• 15 new ultra-fast charging stations in your area<br>
+                                • Shell Recharge: Now 15% cheaper<br>
+                                • Priority support line: Call us anytime</p>
+                                <p>Your loyalty matters. This credit is our way of saying thank you.</p>
+                                <p><strong>[Charge Now — €10 Credit Applied]</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="variant-card" onclick="toggleVariant(this)">
+                        <div class="variant-header">
+                            <div>
+                                <span class="variant-tag">EN_Regular_45-60d_Medium</span>
+                                <div class="variant-tag-breakdown">
+                                    <span class="locale">English</span>
+                                    <span class="usage">Regular User</span>
+                                    <span class="recency">45-60 days</span>
+                                    <span class="spend">Medium Spend</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="variant-subject">We've missed you! €10 credit inside</p>
+                        <p class="variant-preview">It's been a while since your last charge. We've got some updates...</p>
+                        <p class="click-hint">Click to see full email</p>
+                        <div class="variant-full-content">
+                            <div class="email-content">
+                                <p>Hey there,</p>
+                                <p>It's been a while since your last charge, and we've missed you! We've got some exciting updates to share.</p>
+                                <p><strong>Here's what's new:</strong></p>
+                                <p>• New charging stations added near you<br>
+                                • Ionity: Special rates this month<br>
+                                • €10 credit: Ready to use right now</p>
+                                <p>Come back and see what's changed. Your credit is waiting.</p>
+                                <p><strong>[Get My €10 Credit]</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="variant-card" onclick="toggleVariant(this)">
+                        <div class="variant-header">
+                            <div>
+                                <span class="variant-tag">EN_Light_60d_Low</span>
+                                <div class="variant-tag-breakdown">
+                                    <span class="locale">English</span>
+                                    <span class="usage">Light User</span>
+                                    <span class="recency">60+ days</span>
+                                    <span class="spend">Low Spend</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="variant-subject">€10 free credit — give us another try!</p>
+                        <p class="variant-preview">We've made charging easier than ever. Here's €10 to try again...</p>
+                        <p class="click-hint">Click to see full email</p>
+                        <div class="variant-full-content">
+                            <div class="email-content">
+                                <p>Hi,</p>
+                                <p>We've made charging easier than ever — and we'd love for you to give us another try.</p>
+                                <p><strong>What's improved:</strong></p>
+                                <p>• Simpler app experience<br>
+                                • More payment options<br>
+                                • Thousands of new stations</p>
+                                <p>Here's €10 on us. No strings attached.</p>
+                                <p><strong>[Claim My €10]</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- German Variants -->
+                    <div class="variant-card" onclick="toggleVariant(this)">
+                        <div class="variant-header">
+                            <div>
+                                <span class="variant-tag">DE_Power_30-45d_High</span>
+                                <div class="variant-tag-breakdown">
+                                    <span class="locale">German</span>
+                                    <span class="usage">Power User</span>
+                                    <span class="recency">30-45 days</span>
+                                    <span class="spend">High Spend</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="variant-subject">Hans, dein €10 Treue-Guthaben wartet!</p>
+                        <p class="variant-preview">Als einer unserer treuesten Nutzer haben wir dir ein exklusives Guthaben reserviert...</p>
+                        <p class="click-hint">Click to see full email</p>
+                        <div class="variant-full-content">
+                            <div class="email-content">
+                                <p>Hallo,</p>
+                                <p>Als einer unserer treuesten Nutzer haben wir dir ein exklusives €10 Guthaben reserviert.</p>
+                                <p><strong>Neu für Power-Nutzer wie dich:</strong></p>
+                                <p>• Berlin: 8 neue Schnellladestationen<br>
+                                • Shell Recharge: Jetzt 15% günstiger<br>
+                                • Priority-Support: Ruf uns jederzeit an</p>
+                                <p>Deine Treue bedeutet uns viel. Dieses Guthaben ist unser Dankeschön.</p>
+                                <p><strong>[Jetzt laden — €10 Guthaben aktiv]</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="variant-card" onclick="toggleVariant(this)">
+                        <div class="variant-header">
+                            <div>
+                                <span class="variant-tag">DE_Regular_45-60d_Medium</span>
+                                <div class="variant-tag-breakdown">
+                                    <span class="locale">German</span>
+                                    <span class="usage">Regular User</span>
+                                    <span class="recency">45-60 days</span>
+                                    <span class="spend">Medium Spend</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="variant-subject">Wir vermissen dich! €10 Guthaben wartet</p>
+                        <p class="variant-preview">Es ist eine Weile her seit deiner letzten Ladung. Wir haben Updates...</p>
+                        <p class="click-hint">Click to see full email</p>
+                        <div class="variant-full-content">
+                            <div class="email-content">
+                                <p>Hey,</p>
+                                <p>Es ist eine Weile her seit deiner letzten Ladung, und wir vermissen dich! Wir haben spannende Updates.</p>
+                                <p><strong>Das ist neu:</strong></p>
+                                <p>• Neue Ladestationen in deiner Nähe<br>
+                                • Ionity: Sonderpreise diesen Monat<br>
+                                • €10 Guthaben: Sofort nutzbar</p>
+                                <p>Komm zurück und schau, was sich geändert hat.</p>
+                                <p><strong>[Mein €10 Guthaben holen]</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="variant-card" onclick="toggleVariant(this)">
+                        <div class="variant-header">
+                            <div>
+                                <span class="variant-tag">DE_Light_60d_Low</span>
+                                <div class="variant-tag-breakdown">
+                                    <span class="locale">German</span>
+                                    <span class="usage">Light User</span>
+                                    <span class="recency">60+ days</span>
+                                    <span class="spend">Low Spend</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="variant-subject">€10 gratis — probier uns nochmal!</p>
+                        <p class="variant-preview">Laden war noch nie so einfach. Hier sind €10 zum Ausprobieren...</p>
+                        <p class="click-hint">Click to see full email</p>
+                        <div class="variant-full-content">
+                            <div class="email-content">
+                                <p>Hi,</p>
+                                <p>Laden war noch nie so einfach — und wir würden uns freuen, wenn du uns noch eine Chance gibst.</p>
+                                <p><strong>Was sich verbessert hat:</strong></p>
+                                <p>• Einfachere App-Bedienung<br>
+                                • Mehr Zahlungsoptionen<br>
+                                • Tausende neue Stationen</p>
+                                <p>Hier sind €10 von uns. Ohne Haken.</p>
+                                <p><strong>[Meine €10 abholen]</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden variants (shown on click) -->
+                    <div class="hidden-variants" id="hiddenVariants">
+                        <!-- French Variants -->
+                        <div class="variant-card" onclick="toggleVariant(this)">
+                            <div class="variant-header">
+                                <div>
+                                    <span class="variant-tag">FR_Power_30-45d_High</span>
+                                    <div class="variant-tag-breakdown">
+                                        <span class="locale">French</span>
+                                        <span class="usage">Power User</span>
+                                        <span class="recency">30-45 days</span>
+                                        <span class="spend">High Spend</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="variant-subject">Votre crédit fidélité de €10 vous attend</p>
+                            <p class="variant-preview">En tant qu'utilisateur premium, nous avons réservé un crédit exclusif...</p>
+                            <p class="click-hint">Click to see full email</p>
+                            <div class="variant-full-content">
+                                <div class="email-content">
+                                    <p>Bonjour,</p>
+                                    <p>En tant qu'utilisateur premium, nous avons réservé un crédit exclusif de €10 pour vous.</p>
+                                    <p><strong>Nouveautés pour les utilisateurs comme vous:</strong></p>
+                                    <p>• Paris: 12 nouvelles bornes rapides<br>
+                                    • Total Energies: -15% ce mois-ci<br>
+                                    • Support prioritaire: Appelez-nous</p>
+                                    <p>Votre fidélité compte. Ce crédit est notre remerciement.</p>
+                                    <p><strong>[Recharger — €10 de crédit actif]</strong></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="variant-card" onclick="toggleVariant(this)">
+                            <div class="variant-header">
+                                <div>
+                                    <span class="variant-tag">FR_Regular_45-60d_Medium</span>
+                                    <div class="variant-tag-breakdown">
+                                        <span class="locale">French</span>
+                                        <span class="usage">Regular User</span>
+                                        <span class="recency">45-60 days</span>
+                                        <span class="spend">Medium Spend</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="variant-subject">Tu nous manques! €10 de crédit offert</p>
+                            <p class="variant-preview">Cela fait un moment depuis ta dernière recharge...</p>
+                            <p class="click-hint">Click to see full email</p>
+                            <div class="variant-full-content">
+                                <div class="email-content">
+                                    <p>Salut,</p>
+                                    <p>Cela fait un moment depuis ta dernière recharge, et tu nous manques!</p>
+                                    <p><strong>Ce qui a changé:</strong></p>
+                                    <p>• Nouvelles bornes près de chez toi<br>
+                                    • Ionity: Tarifs spéciaux ce mois-ci<br>
+                                    • €10 de crédit: Prêt à utiliser</p>
+                                    <p>Reviens voir ce qui a changé!</p>
+                                    <p><strong>[Récupérer mon €10]</strong></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dutch Variants -->
+                        <div class="variant-card" onclick="toggleVariant(this)">
+                            <div class="variant-header">
+                                <div>
+                                    <span class="variant-tag">NL_Power_30-45d_High</span>
+                                    <div class="variant-tag-breakdown">
+                                        <span class="locale">Dutch</span>
+                                        <span class="usage">Power User</span>
+                                        <span class="recency">30-45 days</span>
+                                        <span class="spend">High Spend</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="variant-subject">Je €10 loyaliteitstegoed wacht op je</p>
+                            <p class="variant-preview">Als een van onze meest toegewijde gebruikers...</p>
+                            <p class="click-hint">Click to see full email</p>
+                            <div class="variant-full-content">
+                                <div class="email-content">
+                                    <p>Hoi,</p>
+                                    <p>Als een van onze meest toegewijde gebruikers hebben we een exclusief €10 tegoed voor je gereserveerd.</p>
+                                    <p><strong>Nieuw voor power users zoals jij:</strong></p>
+                                    <p>• Amsterdam: 5 nieuwe snellaadstations<br>
+                                    • Fastned: Nu 15% goedkoper<br>
+                                    • Priority support: Bel ons wanneer je wilt</p>
+                                    <p>Je loyaliteit betekent veel voor ons.</p>
+                                    <p><strong>[Nu opladen — €10 tegoed actief]</strong></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="variant-card" onclick="toggleVariant(this)">
+                            <div class="variant-header">
+                                <div>
+                                    <span class="variant-tag">NL_Light_60d_Low</span>
+                                    <div class="variant-tag-breakdown">
+                                        <span class="locale">Dutch</span>
+                                        <span class="usage">Light User</span>
+                                        <span class="recency">60+ days</span>
+                                        <span class="spend">Low Spend</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="variant-subject">€10 gratis tegoed — probeer ons opnieuw!</p>
+                            <p class="variant-preview">Opladen is nog nooit zo makkelijk geweest...</p>
+                            <p class="click-hint">Click to see full email</p>
+                            <div class="variant-full-content">
+                                <div class="email-content">
+                                    <p>Hoi,</p>
+                                    <p>Opladen is nog nooit zo makkelijk geweest — en we zouden het leuk vinden als je ons nog een kans geeft.</p>
+                                    <p><strong>Wat er verbeterd is:</strong></p>
+                                    <p>• Simpelere app-ervaring<br>
+                                    • Meer betaalopties<br>
+                                    • Duizenden nieuwe stations</p>
+                                    <p>Hier is €10 van ons. Zonder voorwaarden.</p>
+                                    <p><strong>[Claim mijn €10]</strong></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- More English variants with different combinations -->
+                        <div class="variant-card" onclick="toggleVariant(this)">
+                            <div class="variant-header">
+                                <div>
+                                    <span class="variant-tag">EN_Power_60d_Medium</span>
+                                    <div class="variant-tag-breakdown">
+                                        <span class="locale">English</span>
+                                        <span class="usage">Power User</span>
+                                        <span class="recency">60+ days</span>
+                                        <span class="spend">Medium Spend</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="variant-subject">We haven't seen you in a while — €10 to welcome you back</p>
+                            <p class="variant-preview">As a power user, we know charging is part of your routine...</p>
+                            <p class="click-hint">Click to see full email</p>
+                            <div class="variant-full-content">
+                                <div class="email-content">
+                                    <p>Hi there,</p>
+                                    <p>As a power user, we know charging is part of your routine. It's been over 60 days since your last session — is everything okay?</p>
+                                    <p><strong>What you might have missed:</strong></p>
+                                    <p>• 50+ new ultra-fast stations in your region<br>
+                                    • Lower prices at Shell Recharge<br>
+                                    • Improved app navigation</p>
+                                    <p>Here's €10 to welcome you back. We'd love to see you again.</p>
+                                    <p><strong>[Get Back on the Road]</strong></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="variant-card" onclick="toggleVariant(this)">
+                            <div class="variant-header">
+                                <div>
+                                    <span class="variant-tag">EN_Regular_30-45d_Low</span>
+                                    <div class="variant-tag-breakdown">
+                                        <span class="locale">English</span>
+                                        <span class="usage">Regular User</span>
+                                        <span class="recency">30-45 days</span>
+                                        <span class="spend">Low Spend</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="variant-subject">Quick check-in + €10 just for you</p>
+                            <p class="variant-preview">It's been about a month since your last charge. We wanted to share some updates...</p>
+                            <p class="click-hint">Click to see full email</p>
+                            <div class="variant-full-content">
+                                <div class="email-content">
+                                    <p>Hey,</p>
+                                    <p>It's been about a month since your last charge. We wanted to check in and share some updates.</p>
+                                    <p><strong>What's new:</strong></p>
+                                    <p>• More affordable charging options<br>
+                                    • New stations in residential areas<br>
+                                    • Simplified pricing — no surprises</p>
+                                    <p>Here's €10 to make your next charge even better.</p>
+                                    <p><strong>[Use My €10]</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="show-more-variants" onclick="showMoreVariants(this)">
+                    Show 6 More Variants (FR, NL, more EN combinations) — 96 more available
+                </button>
+            </div>
+
+            <div class="stats-row" style="margin-top: 24px;">
+                <div class="stat-item">
+                    <div class="stat-value">108</div>
+                    <div class="stat-label">Total Variants</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">2 min</div>
+                    <div class="stat-label">Generation Time</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">4</div>
+                    <div class="stat-label">Languages</div>
+                </div>
+            </div>
+
+            <button class="btn" style="margin-top: 16px;" onclick="nextScreen()">Review & Approve</button>
+        </div>
+
+        <!-- SCREEN 6: Approval Interface -->
+        <div class="screen" id="screen-6">
+            <span class="section-badge">Step 5: Approve</span>
+            <h2>Review Your Variants in Notion</h2>
+            <p class="subtitle">You control what goes out. Approve all, or edit/regenerate specific ones.</p>
+
+            <div style="margin-bottom: 24px;">
+                <button class="btn" onclick="approveAll()">Approve All 108 Variants</button>
+            </div>
+
+            <div class="approval-container">
+                <table class="approval-table">
+                    <thead>
+                        <tr>
+                            <th>Segment</th>
+                            <th>Subject Line</th>
+                            <th style="text-align: center;">Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="approvalTable">
+                        <tr>
+                            <td>
+                                <span class="variant-tag">EN_Power_30-45d_High</span>
+                            </td>
+                            <td>Your €10 loyalty credit is waiting</td>
+                            <td style="text-align: center;"><span style="color: var(--success);">✓</span></td>
+                            <td class="approval-actions">
+                                <button class="btn btn-small btn-success">Approved</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="variant-tag">EN_Regular_45-60d_Medium</span>
+                            </td>
+                            <td>We've missed you! €10 credit inside</td>
+                            <td style="text-align: center;"><span style="color: var(--success);">✓</span></td>
+                            <td class="approval-actions">
+                                <button class="btn btn-small btn-success">Approved</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="variant-tag">DE_Power_30-45d_High</span>
+                            </td>
+                            <td>Hans, dein €10 Treue-Guthaben wartet!</td>
+                            <td style="text-align: center;"><span style="color: var(--success);">✓</span></td>
+                            <td class="approval-actions">
+                                <button class="btn btn-small btn-success">Approved</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="variant-tag">DE_Light_60d_Low</span>
+                            </td>
+                            <td>€10 gratis — probier uns nochmal!</td>
+                            <td style="text-align: center;">—</td>
+                            <td class="approval-actions">
+                                <button class="btn btn-small btn-secondary">Edit</button>
+                                <button class="btn btn-small btn-secondary">Regenerate</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="variant-tag">FR_Power_30-45d_High</span>
+                            </td>
+                            <td>Votre crédit fidélité de €10 vous attend</td>
+                            <td style="text-align: center;"><span style="color: var(--success);">✓</span></td>
+                            <td class="approval-actions">
+                                <button class="btn btn-small btn-success">Approved</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p style="margin-top: 16px; color: var(--text-secondary);">+ 103 more variants...</p>
+
+            <button class="btn" style="margin-top: 24px;" onclick="nextScreen()">Deploy to Customer.io</button>
+        </div>
+
+        <!-- SCREEN 7: Deployed -->
+        <div class="screen" id="screen-7">
+            <span class="section-badge">Step 6: Deploy</span>
+            <div class="success-icon">
+                <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+            </div>
+            <h2>Campaign Deployed!</h2>
+            <p class="subtitle">108 variants are now live in Customer.io. Users will automatically receive the variant matching their segment tags.</p>
+
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-value">108</div>
+                    <div class="stat-label">Variants Live</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">~85,000</div>
+                    <div class="stat-label">At-Risk Users</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">4</div>
+                    <div class="stat-label">Languages</div>
+                </div>
+            </div>
+
+            <button class="btn" onclick="nextScreen()">See What Users Receive</button>
+        </div>
+
+        <!-- SCREEN 8: Meet the Users -->
+        <div class="screen" id="screen-8">
+            <span class="section-badge">User Experience</span>
+            <h2>Let's see what different users receive</h2>
+            <p class="subtitle">Same campaign, completely different emails based on their segment.</p>
+
+            <div class="users-grid">
+                <div class="user-card" onclick="nextScreen()">
+                    <div class="user-avatar">H</div>
+                    <p class="user-name">Hans</p>
+                    <p class="user-details">
+                        Germany<br>
+                        Power User<br>
+                        35 days inactive<br>
+                        High spend
+                    </p>
+                    <span class="user-segment-tag">DE_Power_30-45d_High</span>
+                </div>
+
+                <div class="user-card">
+                    <div class="user-avatar">M</div>
+                    <p class="user-name">Marie</p>
+                    <p class="user-details">
+                        France<br>
+                        Regular User<br>
+                        50 days inactive<br>
+                        Medium spend
+                    </p>
+                    <span class="user-segment-tag">FR_Regular_45-60d_Medium</span>
+                </div>
+
+                <div class="user-card">
+                    <div class="user-avatar">J</div>
+                    <p class="user-name">Jan</p>
+                    <p class="user-details">
+                        Netherlands<br>
+                        Light User<br>
+                        70 days inactive<br>
+                        Low spend
+                    </p>
+                    <span class="user-segment-tag">NL_Light_60d_Low</span>
+                </div>
+            </div>
+
+            <p style="color: var(--text-secondary); margin-bottom: 24px;">Each user has different segment tags → each gets a different email</p>
+
+            <button class="btn" onclick="nextScreen()">See Hans's Email</button>
+        </div>
+
+        <!-- SCREEN 9: Hans's Email -->
+        <div class="screen" id="screen-9">
+            <span class="section-badge">Hans's Experience</span>
+
+            <div class="email-preview-container">
+                <div class="email-preview">
+                    <div class="email-header">
+                        <p class="email-from">From: PlugSurfing &lt;hello@plugsurfing.com&gt;</p>
+                        <p class="email-subject">Hans, dein €10 Treue-Guthaben wartet!</p>
+                    </div>
+                    <div class="email-body">
+                        <p>Hallo Hans,</p>
+                        <p>Als einer unserer treuesten Nutzer haben wir dir ein exklusives €10 Guthaben reserviert.</p>
+                        <p><strong>Neu für Power-Nutzer wie dich:</strong></p>
+                        <p>• Berlin: 8 neue Schnellladestationen<br>
+                        • Shell Recharge: Jetzt 15% günstiger<br>
+                        • Priority-Support: Ruf uns jederzeit an</p>
+                        <p>Deine Treue bedeutet uns viel. Dieses Guthaben ist unser Dankeschön.</p>
+                        <p style="text-align: center; margin-top: 24px;">
+                            <span style="background: var(--primary-yellow); padding: 14px 36px; border-radius: 8px; font-weight: 600; display: inline-block;">Jetzt laden — €10 aktiv</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="why-panel">
+                    <p class="why-title">Why this specific content?</p>
+
+                    <div class="why-item">
+                        <span class="why-bullet">1</span>
+                        <p class="why-text"><strong>German locale</strong> — Entire email in German, localized content</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">2</span>
+                        <p class="why-text"><strong>Power User</strong> — Emphasizes loyalty, "treuesten Nutzer", premium positioning</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">3</span>
+                        <p class="why-text"><strong>30-45 days</strong> — Gentle re-engagement, not desperate</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">4</span>
+                        <p class="why-text"><strong>High spend</strong> — Mentions Priority Support, exclusive benefits</p>
+                    </div>
+
+                    <div class="notes-highlight" style="background: rgba(255,215,0,0.2); margin-top: 24px;">
+                        <p style="font-size: 0.875rem;"><strong>Segment tag:</strong> DE_Power_30-45d_High</p>
+                        <p style="font-size: 0.8125rem; margin-top: 4px; color: var(--text-secondary);">Customer.io routes Hans to this variant automatically</p>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn" style="margin-top: 32px;" onclick="nextScreen()">See Marie's Email (FR)</button>
+        </div>
+
+        <!-- SCREEN 10: Marie's Email -->
+        <div class="screen" id="screen-10">
+            <span class="section-badge">Marie's Experience</span>
+
+            <div class="email-preview-container">
+                <div class="email-preview">
+                    <div class="email-header">
+                        <p class="email-from">From: PlugSurfing &lt;hello@plugsurfing.com&gt;</p>
+                        <p class="email-subject">Marie, tu nous manques! €10 de crédit offert</p>
+                    </div>
+                    <div class="email-body">
+                        <p>Salut Marie,</p>
+                        <p>Cela fait un moment depuis ta dernière recharge, et tu nous manques! Nous avons réservé €10 de crédit spécialement pour toi.</p>
+                        <p><strong>Ce qui a changé:</strong></p>
+                        <p>• Paris: 12 nouvelles bornes rapides<br>
+                        • Total Energies: -10% cette semaine<br>
+                        • €10 de crédit: Prêt à utiliser</p>
+                        <p>Profites-en avant expiration!</p>
+                        <p style="text-align: center; margin-top: 24px;">
+                            <span style="background: var(--primary-yellow); padding: 14px 36px; border-radius: 8px; font-weight: 600; display: inline-block;">Récupérer mon €10</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="why-panel">
+                    <p class="why-title">Different content because...</p>
+
+                    <div class="why-item">
+                        <span class="why-bullet">1</span>
+                        <p class="why-text"><strong>French locale</strong> — Entire email in French, Paris-specific content</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">2</span>
+                        <p class="why-text"><strong>Regular User</strong> — "Tu nous manques" — warmer, we miss you tone</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">3</span>
+                        <p class="why-text"><strong>45-60 days</strong> — More urgency, "avant expiration"</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">4</span>
+                        <p class="why-text"><strong>Medium spend</strong> — Value-focused, discount emphasis</p>
+                    </div>
+
+                    <div class="notes-highlight" style="background: rgba(255,215,0,0.2); margin-top: 24px;">
+                        <p style="font-size: 0.875rem;"><strong>Segment tag:</strong> FR_Regular_45-60d_Medium</p>
+                        <p style="font-size: 0.8125rem; margin-top: 4px; color: var(--text-secondary);">Completely different variant from Hans</p>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn" style="margin-top: 32px;" onclick="nextScreen()">See Jan's Email (NL)</button>
+        </div>
+
+        <!-- SCREEN 11: Jan's Email -->
+        <div class="screen" id="screen-11">
+            <span class="section-badge">Jan's Experience</span>
+
+            <div class="email-preview-container">
+                <div class="email-preview">
+                    <div class="email-header">
+                        <p class="email-from">From: PlugSurfing &lt;hello@plugsurfing.com&gt;</p>
+                        <p class="email-subject">Jan, €10 gratis tegoed!</p>
+                    </div>
+                    <div class="email-body">
+                        <p>Hoi Jan,</p>
+                        <p>We hebben je gemist! Opladen is nog nooit zo makkelijk geweest — en we zouden het leuk vinden als je ons nog een kans geeft.</p>
+                        <p><strong>Wat er verbeterd is:</strong></p>
+                        <p>• Simpelere app-ervaring<br>
+                        • Meer betaalopties<br>
+                        • Duizenden nieuwe stations</p>
+                        <p>Hier is €10 van ons. Zonder voorwaarden.</p>
+                        <p style="text-align: center; margin-top: 24px;">
+                            <span style="background: var(--primary-yellow); padding: 14px 36px; border-radius: 8px; font-weight: 600; display: inline-block;">Claim mijn €10</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="why-panel">
+                    <p class="why-title">Different content because...</p>
+
+                    <div class="why-item">
+                        <span class="why-bullet">1</span>
+                        <p class="why-text"><strong>Dutch locale</strong> — Entire email in Dutch</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">2</span>
+                        <p class="why-text"><strong>Light User</strong> — Focus on ease of use, "nog nooit zo makkelijk"</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">3</span>
+                        <p class="why-text"><strong>60+ days</strong> — Re-activation tone, "nog een kans"</p>
+                    </div>
+
+                    <div class="why-item">
+                        <span class="why-bullet">4</span>
+                        <p class="why-text"><strong>Low spend</strong> — "Zonder voorwaarden" — no strings, free emphasis</p>
+                    </div>
+
+                    <div class="notes-highlight" style="background: rgba(255,215,0,0.2); margin-top: 24px;">
+                        <p style="font-size: 0.875rem;"><strong>Segment tag:</strong> NL_Light_60d_Low</p>
+                        <p style="font-size: 0.8125rem; margin-top: 4px; color: var(--text-secondary);">3 users, 3 completely different emails</p>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn" style="margin-top: 32px;" onclick="nextScreen()">See Timing Preferences</button>
+        </div>
+
+        <!-- SCREEN 12: Preferences in Action -->
+        <div class="screen" id="screen-12">
+            <span class="section-badge">Smart Timing</span>
+            <h2>The system learns their preferences</h2>
+            <p class="subtitle">Same emails, sent at each user's preferred time based on past engagement.</p>
+
+            <div class="preferences-demo">
+                <div class="preference-card">
+                    <div class="user-avatar" style="margin: 0 auto;">H</div>
+                    <p class="preference-time">8:00 AM</p>
+                    <p class="preference-label">Hans prefers mornings</p>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 8px;">5 morning opens in past 30 days</p>
+                </div>
+
+                <div class="preference-card">
+                    <div class="user-avatar" style="margin: 0 auto;">M</div>
+                    <p class="preference-time">6:30 PM</p>
+                    <p class="preference-label">Marie prefers evenings</p>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 8px;">4 evening opens in past 30 days</p>
+                </div>
+
+                <div class="preference-card">
+                    <div class="user-avatar" style="margin: 0 auto;">J</div>
+                    <p class="preference-time">10:00 AM</p>
+                    <p class="preference-label">Jan — default timing</p>
+                    <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 8px;">Not enough data yet</p>
+                </div>
+            </div>
+
+            <p style="margin-top: 32px; max-width: 600px; text-align: center; color: var(--text-secondary); line-height: 1.6;">
+                The system automatically learns from engagement patterns. Preferences are recalculated weekly based on a rolling 30-day window.
+            </p>
+
+            <button class="btn" style="margin-top: 24px;" onclick="nextScreen()">See the Learning Loop</button>
+        </div>
+
+        <!-- SCREEN 13: Results Come In -->
+        <div class="screen" id="screen-13">
+            <span class="section-badge">Learning Loop</span>
+            <h2>After 7 days, results come in</h2>
+            <p class="subtitle">The system analyzes which variants performed better per segment.</p>
+
+            <div class="analytics-container">
+                <div class="analytics-card">
+                    <p class="analytics-label">Variant A (Emotional)</p>
+                    <p class="analytics-value loser">22%</p>
+                    <p style="font-size: 0.875rem; color: var(--text-secondary);">Open Rate</p>
+                    <p style="font-size: 0.75rem; margin-top: 8px;">"We miss you" framing</p>
+                </div>
+
+                <span class="vs-badge">VS</span>
+
+                <div class="analytics-card" style="border-color: var(--success);">
+                    <p class="analytics-label">Variant B (Incentive)</p>
+                    <p class="analytics-value winner">28%</p>
+                    <p style="font-size: 0.875rem; color: var(--text-secondary);">Open Rate</p>
+                    <p style="font-size: 0.75rem; margin-top: 8px;">"€10 credit waiting" framing</p>
+                </div>
+            </div>
+
+            <div class="analytics-container">
+                <div class="analytics-card">
+                    <p class="analytics-label">Click Rate</p>
+                    <p class="analytics-value loser">5%</p>
+                </div>
+
+                <span class="vs-badge">VS</span>
+
+                <div class="analytics-card" style="border-color: var(--success);">
+                    <p class="analytics-label">Click Rate</p>
+                    <p class="analytics-value winner">8%</p>
+                </div>
+            </div>
+
+            <p style="color: var(--text-secondary); margin-top: 16px;">Testing on German At-Risk segment (DE_*_*_*)</p>
+
+            <button class="btn" style="margin-top: 16px;" onclick="nextScreen()">See Who Wins</button>
+        </div>
+
+        <!-- SCREEN 14: A/B Winner Selected -->
+        <div class="screen" id="screen-14">
+            <span class="section-badge">Learning Loop</span>
+            <div class="success-icon" style="background: var(--primary-yellow);">
+                <svg viewBox="0 0 24 24" style="fill: var(--primary-navy);"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            </div>
+            <h2>Variant B Wins!</h2>
+            <p class="subtitle">Incentive framing outperformed emotional framing by 27% for German At-Risk users.</p>
+
+            <div style="display: flex; gap: 24px; margin: 24px 0; flex-wrap: wrap; justify-content: center;">
+                <div class="analytics-card" style="opacity: 0.5;">
+                    <p class="analytics-label">Variant A</p>
+                    <p class="analytics-value" style="text-decoration: line-through;">22% open</p>
+                </div>
+
+                <div class="analytics-card" style="border-color: var(--success); border-width: 2px;">
+                    <p class="analytics-label" style="color: var(--success); font-weight: 600;">WINNER</p>
+                    <p class="analytics-value winner">28% open</p>
+                </div>
+            </div>
+
+            <p style="color: var(--text-secondary);">Variant B becomes the new champion. All German At-Risk users now receive the winning variant.</p>
+
+            <button class="btn" style="margin-top: 24px;" onclick="nextScreen()">See Learning Stored</button>
+        </div>
+
+        <!-- SCREEN 15: Learning Stored -->
+        <div class="screen" id="screen-15">
+            <span class="section-badge">Learning Loop</span>
+            <h2>The system remembers</h2>
+            <p class="subtitle">This learning is stored in Supabase and used for future campaigns.</p>
+
+            <div class="learning-card">
+                <p class="learning-icon">🧠</p>
+                <p class="learning-text">
+                    "At-Risk users in Germany respond better to <strong>incentive framing</strong> (€10 credit) than emotional appeals (we miss you)."
+                </p>
+            </div>
+
+            <div style="margin-top: 32px; max-width: 500px;">
+                <p style="font-weight: 600; margin-bottom: 12px;">What's stored:</p>
+                <ul style="list-style: none; color: var(--text-secondary); line-height: 2;">
+                    <li>✓ Winning variant copy</li>
+                    <li>✓ Performance metrics (open rate, click rate)</li>
+                    <li>✓ Segment it applies to (DE_*_At-Risk)</li>
+                    <li>✓ Date and campaign context</li>
+                </ul>
+            </div>
+
+            <button class="btn" style="margin-top: 24px;" onclick="nextScreen()">See Next Campaign</button>
+        </div>
+
+        <!-- SCREEN 16: Next Campaign Uses Learnings -->
+        <div class="screen" id="screen-16">
+            <span class="section-badge">Learning Loop</span>
+            <h2>Your next campaign is smarter</h2>
+            <p class="subtitle">When you create the April At-Risk campaign, the AI uses past learnings automatically.</p>
+
+            <div class="form-container" style="max-width: 500px;">
+                <div class="form-group">
+                    <label class="form-label">Campaign Name</label>
+                    <input type="text" class="form-input" value="April Re-engagement" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Target</label>
+                    <input type="text" class="form-input" value="At-Risk Users" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">AI Context (from Supabase)</label>
+                    <div style="background: white; border: 2px solid var(--primary-yellow); border-radius: 8px; padding: 16px;">
+                        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 8px;">Using past learnings:</p>
+                        <p style="font-size: 0.9375rem;">• Germany: Incentive framing preferred (+27%)</p>
+                        <p style="font-size: 0.9375rem;">• Power users: Loyalty emphasis works</p>
+                        <p style="font-size: 0.9375rem;">• Morning sends: 15% higher open rate</p>
+                        <p style="font-size: 0.9375rem;">• Light users: Simplicity messaging wins</p>
+                    </div>
+                </div>
+            </div>
+
+            <p style="margin-top: 24px; max-width: 500px; text-align: center; color: var(--text-secondary);">
+                Every campaign compounds on previous learnings. <strong>Month over month improvement.</strong>
+            </p>
+
+            <button class="btn" style="margin-top: 24px;" onclick="nextScreen()">See Different Campaign Type</button>
+        </div>
+
+        <!-- SCREEN 17: VIP Campaign Example -->
+        <div class="screen" id="screen-17">
+            <span class="section-badge">Universal Framework</span>
+            <h2>Same system, different segment</h2>
+            <p class="subtitle">Create a VIP campaign — same workflow, different brief, different variants.</p>
+
+            <div style="display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; max-width: 900px;">
+                <div class="form-container" style="flex: 1; min-width: 300px;">
+                    <p style="font-weight: 600; margin-bottom: 16px;">VIP Exclusive Offer</p>
+                    <div class="form-group">
+                        <label class="form-label">Target</label>
+                        <input type="text" class="form-input" value="VIP Users" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tone</label>
+                        <input type="text" class="form-input" value="Exclusive, premium" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Key Message</label>
+                        <input type="text" class="form-input" value="Early access to new features" readonly>
+                    </div>
+                </div>
+
+                <div style="flex: 1; min-width: 300px;">
+                    <p style="font-weight: 600; margin-bottom: 16px;">Generated Variants:</p>
+                    <div class="variant-card" style="margin-bottom: 12px; cursor: default;">
+                        <span class="variant-tag">EN_VIP_Premium</span>
+                        <p class="variant-subject">Exclusive: Early access for our VIPs</p>
+                        <p class="variant-preview">As a valued VIP member, you get first access to our newest features...</p>
+                    </div>
+                    <div class="variant-card" style="margin-bottom: 12px; cursor: default;">
+                        <span class="variant-tag">DE_VIP_Premium</span>
+                        <p class="variant-subject">Exklusiv: Frühzeitiger Zugang für VIPs</p>
+                        <p class="variant-preview">Als geschätztes VIP-Mitglied erhalten Sie als Erste...</p>
+                    </div>
+                    <div class="variant-card" style="cursor: default;">
+                        <span class="variant-tag">FR_VIP_Premium</span>
+                        <p class="variant-subject">Exclusif: Accès anticipé pour nos VIPs</p>
+                        <p class="variant-preview">En tant que membre VIP privilégié...</p>
+                    </div>
+                </div>
+            </div>
+
+            <p style="margin-top: 24px; color: var(--text-secondary);">
+                The framework is <strong>universal</strong>. At-Risk, VIP, New Users, Loyal — just change the brief.
+            </p>
+
+            <button class="btn" style="margin-top: 24px;" onclick="nextScreen()">See Summary</button>
+        </div>
+
+        <!-- SCREEN 18: Summary -->
+        <div class="screen" id="screen-18">
+            <span class="section-badge">Summary</span>
+            <h2>What you get</h2>
+
+            <ul class="summary-list">
+                <li>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg></span>
+                    Create campaign briefs in Notion
+                </li>
+                <li>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg></span>
+                    AI generates 27-108 hyper-personalized variants
+                </li>
+                <li>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg></span>
+                    You approve before anything sends
+                </li>
+                <li>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg></span>
+                    Users get segment-specific emails
+                </li>
+                <li>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg></span>
+                    System learns and improves over time
+                </li>
+                <li>
+                    <span class="check-icon"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg></span>
+                    Universal framework for any segment
+                </li>
+            </ul>
+
+            <div class="stats-row" style="margin-top: 32px;">
+                <div class="stat-item">
+                    <div class="stat-value">108</div>
+                    <div class="stat-label">Variants per Campaign</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">+30%</div>
+                    <div class="stat-label">Improvement by Month 3</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">&lt;3 min</div>
+                    <div class="stat-label">Generation Time</div>
+                </div>
+            </div>
+
+            <p style="margin-top: 32px; font-size: 1.25rem; color: var(--text-secondary);">
+                Questions?
+            </p>
+
+            <button class="btn" style="margin-top: 24px;" onclick="restart()">Restart Demo</button>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav">
+            <span class="step-indicator" id="stepIndicator">Step 1 of 18</span>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary btn-small" id="backBtn" onclick="prevScreen()" style="display: none;">Back</button>
+                <button class="btn btn-small" id="nextBtn" onclick="nextScreen()">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentScreen = 1;
+        const totalScreens = 18;
+
+        // Presenter notes for each screen
+        const presenterNotes = {
+            1: `
+                <div class="notes-section">
+                    <h4>Overview</h4>
+                    <p>This demo walks through the complete system — from creating a brief to users receiving hyper-personalized emails.</p>
+                </div>
+                <div class="notes-section">
+                    <h4>Key Points</h4>
+                    <ul>
+                        <li>108 unique variants per campaign</li>
+                        <li>4 segmentation variables</li>
+                        <li>Under 3 minutes to generate</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    This isn't basic automation — it's hyper-personalization at scale.
+                </div>
+            `,
+            2: `
+                <div class="notes-section">
+                    <h4>How This Works</h4>
+                    <ul>
+                        <li>You create this brief in Notion</li>
+                        <li>n8n polls Notion every 5 minutes</li>
+                        <li>When it detects a new brief, it triggers the generation flow</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>What You Select</h4>
+                    <ul>
+                        <li><strong>Target:</strong> Which user segment (At-Risk, VIP, etc.)</li>
+                        <li><strong>Locales:</strong> Which languages/regions</li>
+                        <li><strong>Tone & Message:</strong> Campaign-specific</li>
+                    </ul>
+                </div>
+                <div class="notes-tech">
+                    Tech: Notion → n8n webhook → AI generation
+                </div>
+            `,
+            3: `
+                <div class="notes-section">
+                    <h4>The Segmentation Logic</h4>
+                    <p>Each user falls into ONE unique segment based on multiple variables. The target segment (At-Risk, VIP, etc.) is fixed per campaign to keep messaging consistent.</p>
+                </div>
+                <div class="notes-section">
+                    <h4>Why This Matters</h4>
+                    <ul>
+                        <li>Not 1 email for everyone</li>
+                        <li>Not even 4 emails by language</li>
+                        <li>108 UNIQUE emails for At-Risk alone</li>
+                        <li>VIP campaign = another 108</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    Variables are configurable. Add more dimensions = more personalization. These 4 are examples based on your data.
+                </div>
+                <div class="notes-tech">
+                    Segment tags already exist in Customer.io — we generate copy for each combination.
+                </div>
+            `,
+            4: `
+                <div class="notes-section">
+                    <h4>What's Happening</h4>
+                    <ul>
+                        <li>AI (OpenRouter) receives the brief + segment list</li>
+                        <li>Generates unique copy for each of 108 segments</li>
+                        <li>Takes about 2-3 minutes</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Security Note</h4>
+                    <p>AI only receives segment identifiers (DE_Power_30-45d_High) — NO user data, NO PII.</p>
+                </div>
+                <div class="notes-tech">
+                    Tech: n8n → OpenRouter API (Claude/GPT) → Returns 108 variants
+                </div>
+            `,
+            5: `
+                <div class="notes-section">
+                    <h4>What You're Seeing</h4>
+                    <ul>
+                        <li>108 variants generated</li>
+                        <li>Each card shows segment breakdown</li>
+                        <li>Click to see full email copy</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Notice</h4>
+                    <ul>
+                        <li>The colored tags show each variable</li>
+                        <li>Subject lines are different</li>
+                        <li>Body copy is different</li>
+                        <li>Tone is different based on segment</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    <strong>Click a card</strong> to see the full email copy.
+                </div>
+            `,
+            6: `
+                <div class="notes-section">
+                    <h4>Approval Flow</h4>
+                    <ul>
+                        <li>All variants appear in Notion</li>
+                        <li>You can approve all at once</li>
+                        <li>Or edit/regenerate specific ones</li>
+                        <li>Nothing sends without your approval</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Human-in-the-Loop</h4>
+                    <p>100% approval required. This is a core principle — AI generates, you control.</p>
+                </div>
+                <div class="notes-tech">
+                    Tech: Variants pushed to Notion database. Approval triggers deployment.
+                </div>
+            `,
+            7: `
+                <div class="notes-section">
+                    <h4>Deployment</h4>
+                    <ul>
+                        <li>Approved variants deploy to Customer.io</li>
+                        <li>Each variant becomes a content block</li>
+                        <li>Customer.io routes users by their tags</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Auto-Routing</h4>
+                    <p>You don't manually assign users. Customer.io checks their segment tags and shows the matching variant.</p>
+                </div>
+                <div class="notes-tech">
+                    Tech: n8n → Customer.io API → Updates nurture sequence content
+                </div>
+            `,
+            8: `
+                <div class="notes-section">
+                    <h4>3 Different Users</h4>
+                    <ul>
+                        <li>Same campaign</li>
+                        <li>Different segment tags</li>
+                        <li>Different emails</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    <strong>Notice the segment tags</strong> under each user — this determines which email they receive.
+                </div>
+            `,
+            9: `
+                <div class="notes-section">
+                    <h4>Hans's Email</h4>
+                    <ul>
+                        <li>German language</li>
+                        <li>Power User messaging (loyalty, exclusive)</li>
+                        <li>High spend positioning (priority support)</li>
+                        <li>Gentle tone (30-45 days)</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Tailored Elements</h4>
+                    <p>Every element is different: language, tone, offers, even the CTA button text.</p>
+                </div>
+                <div class="notes-tech">
+                    Segment: DE_Power_30-45d_High → Variant #42 of 108
+                </div>
+            `,
+            10: `
+                <div class="notes-section">
+                    <h4>Marie's Email — Different</h4>
+                    <ul>
+                        <li>French language</li>
+                        <li>Regular User messaging (warmer, "tu nous manques")</li>
+                        <li>Medium spend (value-focused discounts)</li>
+                        <li>More urgency (45-60 days, "avant expiration")</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    <strong>Compare to Hans:</strong> Same campaign, same incentive (€10), completely different presentation.
+                </div>
+            `,
+            11: `
+                <div class="notes-section">
+                    <h4>Jan's Email — Most Different</h4>
+                    <ul>
+                        <li>Dutch language</li>
+                        <li>Light User (simplicity focus)</li>
+                        <li>Low spend ("no strings attached")</li>
+                        <li>Re-activation tone (60+ days, "give us another try")</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Key Insight</h4>
+                    <p>Jan is skeptical (light user, long gone). His email addresses barriers: simplicity, no commitment, free trial.</p>
+                </div>
+            `,
+            12: `
+                <div class="notes-section">
+                    <h4>Preference Tracking</h4>
+                    <ul>
+                        <li>System tracks when users open emails</li>
+                        <li>Calculates preferred time slot</li>
+                        <li>Sends future emails at that time</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>How It Works</h4>
+                    <p>Rule-based, not ML. Example: "If user opened 3+ emails between 6-10am → preferred_time = morning"</p>
+                </div>
+                <div class="notes-tech">
+                    Tech: Customer.io tracks opens → Weekly batch job calculates preferences → Updates user attributes
+                </div>
+            `,
+            13: `
+                <div class="notes-section">
+                    <h4>A/B Testing</h4>
+                    <ul>
+                        <li>System automatically tests variants</li>
+                        <li>Compares emotional vs incentive framing</li>
+                        <li>Runs for 7-14 days</li>
+                        <li>Picks winner based on performance</li>
+                    </ul>
+                </div>
+                <div class="notes-tech">
+                    Tech: Customer.io native A/B testing → Results flow to Supabase → Informs next generation
+                </div>
+            `,
+            14: `
+                <div class="notes-section">
+                    <h4>Winner Selection</h4>
+                    <ul>
+                        <li>Variant B wins by 27%</li>
+                        <li>Becomes the new "champion"</li>
+                        <li>All users now receive this variant</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    <strong>Continuous improvement:</strong> Each test makes the system smarter for that segment.
+                </div>
+            `,
+            15: `
+                <div class="notes-section">
+                    <h4>What Gets Stored</h4>
+                    <ul>
+                        <li>Winning variant copy</li>
+                        <li>Performance metrics</li>
+                        <li>Which segment it applies to</li>
+                        <li>Campaign context</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Knowledge Base</h4>
+                    <p>Supabase stores all learnings. AI queries this when generating new campaigns.</p>
+                </div>
+                <div class="notes-tech">
+                    Tech: Supabase PostgreSQL → Stores as structured data → AI retrieves via n8n
+                </div>
+            `,
+            16: `
+                <div class="notes-section">
+                    <h4>Compounding Learning</h4>
+                    <ul>
+                        <li>Next campaign pulls past learnings</li>
+                        <li>AI generates using winning patterns</li>
+                        <li>Month 1: Baseline</li>
+                        <li>Month 2: +15% improvement</li>
+                        <li>Month 3: +30% improvement</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    <strong>Self-improving system.</strong> Gets better automatically with each campaign.
+                </div>
+            `,
+            17: `
+                <div class="notes-section">
+                    <h4>Universal Framework</h4>
+                    <ul>
+                        <li>Same system works for ANY segment</li>
+                        <li>At-Risk, VIP, New Users, Loyal</li>
+                        <li>Just change the brief</li>
+                        <li>No rebuilding required</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>Future Campaigns</h4>
+                    <p>Want to do VIP next month? Just create a VIP brief. The infrastructure is already there.</p>
+                </div>
+            `,
+            18: `
+                <div class="notes-section">
+                    <h4>Recap</h4>
+                    <ul>
+                        <li>Brief in Notion → 108 variants</li>
+                        <li>You approve everything</li>
+                        <li>Users get hyper-personalized emails</li>
+                        <li>System learns and improves</li>
+                        <li>Works for any segment</li>
+                    </ul>
+                </div>
+                <div class="notes-section">
+                    <h4>What's Next</h4>
+                    <ul>
+                        <li>Choose Option A or B</li>
+                        <li>Sign off on acceptance criteria</li>
+                        <li>We start Week 1</li>
+                    </ul>
+                </div>
+                <div class="notes-highlight">
+                    <strong>€15,000</strong> — 8-10 weeks — Full documentation and handoff
+                </div>
+            `
+        };
+
+        function updateProgress() {
+            const progress = (currentScreen / totalScreens) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('stepIndicator').textContent = `Step ${currentScreen} of ${totalScreens}`;
+
+            // Show/hide back button
+            document.getElementById('backBtn').style.display = currentScreen > 1 ? 'inline-block' : 'none';
+
+            // Update next button
+            const nextBtn = document.getElementById('nextBtn');
+            if (currentScreen === totalScreens) {
+                nextBtn.style.display = 'none';
+            } else {
+                nextBtn.style.display = 'inline-block';
+            }
+
+            // Update details panel
+            document.getElementById('notesPanel').innerHTML = `
+                <p class="notes-title">How It Works</p>
+                ${presenterNotes[currentScreen] || ''}
+            `;
+        }
+
+        function showScreen(n) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+
+            // Show target screen
+            document.getElementById('screen-' + n).classList.add('active');
+
+            currentScreen = n;
+            updateProgress();
+
+            // Auto-advance for loading screen
+            if (n === 4) {
+                setTimeout(() => {
+                    if (currentScreen === 4) nextScreen();
+                }, 2500);
+            }
+        }
+
+        function nextScreen() {
+            if (currentScreen < totalScreens) {
+                showScreen(currentScreen + 1);
+            }
+        }
+
+        function prevScreen() {
+            if (currentScreen > 1) {
+                showScreen(currentScreen - 1);
+            }
+        }
+
+        function restart() {
+            showScreen(1);
+        }
+
+        function toggleNotes() {
+            document.body.classList.toggle('notes-open');
+            const toggleText = document.getElementById('notesToggleText');
+            toggleText.textContent = document.body.classList.contains('notes-open') ? 'Hide Details' : 'How It Works';
+        }
+
+        function toggleVariant(card) {
+            // Close all other expanded cards
+            document.querySelectorAll('.variant-card.expanded').forEach(c => {
+                if (c !== card) c.classList.remove('expanded');
+            });
+            // Toggle this card
+            card.classList.toggle('expanded');
+        }
+
+        function showMoreVariants(btn) {
+            document.getElementById('hiddenVariants').classList.add('show');
+            btn.style.display = 'none';
+        }
+
+        function approveAll() {
+            // Visual feedback then advance
+            const rows = document.querySelectorAll('#approvalTable tr');
+            rows.forEach((row, i) => {
+                setTimeout(() => {
+                    row.style.background = '#ECFDF5';
+                    const statusCell = row.querySelector('td:nth-child(3)');
+                    if (statusCell) statusCell.innerHTML = '<span style="color: var(--success);">✓</span>';
+                }, i * 100);
+            });
+
+            setTimeout(() => {
+                nextScreen();
+            }, 600);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextScreen();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevScreen();
+            } else if (e.key === 'n' || e.key === 'N') {
+                toggleNotes();
+            }
+        });
+
+        // Initialize
+        updateProgress();
+    </script>
+</body>
+</html>
